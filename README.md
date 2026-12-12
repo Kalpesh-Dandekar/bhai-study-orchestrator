@@ -1,55 +1,62 @@
 # Bhai — The Agentic Study Orchestrator
 
-**Your Intelligent Academic Companion.** Phase 1 provides persistent academic data, validated services, read APIs, and a responsive student dashboard. Every included student record is fictional and synthetic.
+Bhai unifies disconnected academic progress, study plans, saved specialist work and examination information in one chat-first workspace. The orchestrator dynamically chooses validated tools to produce student-grounded recommendations, with human confirmation before persistent mutations.
 
-## Repository architecture
+## Features and stack
+
+Personalized academic intelligence, genuine Gemini tool calling, Uzi/Kabir/Lilic delegation, saved Pluto resources, streaming responses, five interactive Action Cards, persistent study planning, three synthetic personas, cancellation, automatic fallback and per-response developer traces.
+
+Next.js App Router and React power the workspace and API routes. Strict TypeScript, Tailwind CSS 4 and Lucide support the UI; React Markdown with GFM renders responses with raw HTML disabled. Zod validates mandatory tool inputs and outputs. Drizzle ORM and better-sqlite3 provide local persistence. The Vercel AI SDK Google provider handles Gemini function calling and streaming. Vitest supplies offline regression tests.
+
+## Architecture
+
+```mermaid
+flowchart LR
+ Student --> Workspace["Next.js Workspace"]
+ Workspace --> API["App Router API"]
+ API --> Bhai["Bhai Orchestrator"]
+ Bhai --> Gemini["Gemini Generate Content"]
+ Gemini --> Tools["Validated tool executions"]
+ Tools --> Specialists["Local Uzi / Kabir / Lilic handlers"]
+ Tools --> DB[("SQLite")]
+ Specialists --> DB
+ Bhai --> SSE["Streaming text, tool events, cards and trace"]
+ SSE --> Workspace
+ Workspace --> Confirm["Human-confirmed Action Card"]
+ Confirm --> Actions["POST /api/actions"]
+ Actions --> DB
+```
+
+One application and one port. Frontend client components do not import database dependencies or server credentials.
 
 ```text
-frontend/                   Complete Next.js application runtime
-  app/                      Thin App Router pages and API adapters
-  components/               Client and presentation components
-  views/                    Server-rendered page implementations
-  styles/                   Tailwind global styles
-  public/                   Static assets
-  package.json              Application dependencies and scripts
-  next.config.ts            Next.js and external-directory configuration
-  tsconfig.json             Strict TypeScript and cross-boundary aliases
-backend/                    Server-side application boundary
-  api/                      API handlers called by App Router
-  data/bhai.db              Local SQLite database (ignored)
-  db/                       Drizzle schema, connection, initialization, seed
-  schemas/                  Zod request validation
-  scripts/                  Database CLI entry points
-  services/                 Typed business and persistence services
-  utils/                    Backend-only utilities
-  drizzle.config.ts         Drizzle configuration
-ai-services/                Server-only AI boundary; Phase 2 reserved
-tests/                      Isolated data-foundation tests
-package.json                Lightweight root command/workspace delegation
-package-lock.json           npm-required workspace lockfile
+frontend/       Next.js app/, components/, views/, styles/, public/, app configuration
+backend/        API handlers, services, Zod schemas, Drizzle schema, initialization and seed scripts
+backend/data/   Ignored runtime SQLite storage
+ai-services/    Orchestrator, tools, specialist handlers, provider and reliability configuration
+tests/          Isolated SQLite tests and deterministic mocked-provider regressions
+package.json    Root npm workspace and delegated commands
+package-lock.json  Authoritative workspace lockfile
+.gitignore      Secrets, runtime data and build artifact exclusions
 ```
 
-This is one application, not a collection of servers. The root npm workspace installs one dependency graph and delegates commands to `frontend/`. Next.js external-directory support lets server routes consume `backend/` and `ai-services/`; client components import only frontend modules. Database and AI entry points are server-only.
+## Quick start
 
-The root `package-lock.json` is intentionally retained because npm workspaces require the authoritative lockfile beside the workspace-owning package. `frontend/package-lock.json` records the standalone application dependency set, but normal reviewer setup uses the root lockfile and a single install command.
-
-Tailwind CSS 4 is compiled through `@tailwindcss/turbopack`, so this project does not require a separate PostCSS configuration file.
-
-## Setup
-
-Prerequisites: Node.js 22+ and npm 10+.
+Use Node.js 22+ and npm 10+. From a terminal:
 
 ```bash
+git clone https://github.com/Kalpesh-Dandekar/bhai-study-orchestrator.git
+cd bhai-study-orchestrator
 npm install
-copy frontend\.env.example frontend\.env.local
-npm run dev
 ```
 
-Open `http://localhost:3000`. The root command initializes the existing database idempotently before starting the single Next.js server. AI keys are not required for Phase 1.
+PowerShell: `Copy-Item frontend/.env.example frontend/.env.local`.
+macOS/Linux: `cp frontend/.env.example frontend/.env.local`.
+
+Edit frontend/.env.local and set GOOGLE_GENERATIVE_AI_API_KEY to your Gemini API key. Do not commit this file.
 
 ```env
-GOOGLE_GENERATIVE_AI_API_KEY=
-GROQ_API_KEY=
+GOOGLE_GENERATIVE_AI_API_KEY=your_server_side_key
 PRIMARY_MODEL=gemini-3.5-flash-lite
 FALLBACK_MODEL=gemini-3.1-flash-lite
 LLM_TIMEOUT_MS=60000
@@ -58,51 +65,96 @@ AGENT_MAX_OUTPUT_TOKENS=2048
 DATABASE_PATH=./backend/data/bhai.db
 ```
 
-Relative database paths are resolved from the repository root, not the shell working directory. Model IDs remain unset until live provider verification. Secrets and local databases are ignored.
+```bash
+npm run db:init
+npm run dev
+```
 
-## Root commands
+Open http://localhost:3000. On Windows, use npm.cmd if PowerShell blocks npm.ps1. Development and build scripts also initialize the database idempotently. Relative database paths resolve from the repository root. Seeds insert missing stable records without truncating or overwriting existing tasks. No measured installation-time claim is made.
 
-- `npm run dev` — initialize data and start development
-- `npm run build` / `npm start` — build and serve production
-- `npm run db:init` — create schema and seed missing synthetic records
-- `npm run db:seed` — run the non-destructive seed
-- `npm run db:generate` — generate Drizzle migrations
-- `npm run typecheck` — strict TypeScript check
-- `npm run lint` — lint frontend, backend, AI boundary, and tests
-- `npm test` — run isolated Vitest tests
+## Seeded scenarios
 
-Seeds use stable IDs and conflict-ignore inserts. They never truncate tables or overwrite user-created tasks.
+- Rohan Mehta: semester 5 Computer Engineering, Operating Systems ATKT recovery, 13/31 notes pages (42%), zero PYQs, Deadlocks 30%, Memory Management 45%.
+- Ananya Iyer: semester 7 Information Technology, organized exam-week preparation across multiple subjects.
+- Aarav Shah: semester 3 Electronics & Telecommunication, inconsistent reading, weak modules and overdue study work.
 
-## Synthetic personas
+Exam and initial task dates are based on first seeding; existing records are preserved on later starts.
 
-- **Rohan Mehta:** Semester 5, OS ATKT in four days, 13/31 notes pages complete (42%, exactly 18 remaining), 0/3 PYQs, Deadlocks at 30%, and Memory Management at 45%.
-- **Ananya Iyer:** Semester 7 exam-week student with strong progress, incomplete PYQs, upcoming tasks, and no ATKT.
-- **Aarav Shah:** Semester 3 inconsistent learner with low reading hours, weak modules, overdue tasks, and limited saved work.
+## Mandatory tools
 
-## APIs
+| Tool | Responsibility |
+|---|---|
+| get_student_progress | Material completion, reading target and exam dates |
+| get_weak_topics | Rank weakness from quiz and lab scores |
+| get_agent_artifacts | Retrieve compact saved Pluto, Kabir and Lilic work |
+| get_study_plan | Today, three-day and weekly workload and tasks |
+| mutate_study_plan_or_recommend_action | Validate and prepare structured confirmation cards |
 
-- `GET /api/students`
-- `GET /api/students/:studentId`
-- `GET /api/study-plan/:studentId`
-- `POST /api/bhai` — streamed agent turn using SSE
-- `POST /api/actions` — confirmed deterministic Action Card execution
+Student identity is bound server-side. Subject display names are resolved to student-owned canonical IDs before recommendation cards are emitted. Tool outputs are Zod-validated.
 
-Responses use `{ success, data }` or `{ success: false, error: { code, message, details? } }`.
+Uzi retrieves curated university references; Kabir reuses practice artifacts; Lilic reuses saved explanations. These are local specialist handlers, not connections to Brainheaters production services. Pluto artifacts are retrieved from SQLite.
 
-## Agentic intelligence
+## Action Cards and persistence
 
-Phase 2 adds a genuine Gemini function-calling path through the Vercel AI SDK. Account-specific `ListModels` discovery confirmed `generateContent` availability for the stable primary `gemini-3.5-flash-lite` and fallback `gemini-3.1-flash-lite`. Both officially support function calling and free-tier usage. The installed provider uses the Generate Content streaming endpoint, so no Interactions API migration is required.
+SCHEDULE_REVISION previews task details, checks student ownership and dates in Asia/Kolkata, then persists only after confirmation. Idempotency keys prevent duplicate inserts. Historical overdue tasks are preserved.
 
-Paid Standard trace estimates use the documented per-million-token prices: `$0.30` input / `$2.50` output for Gemini 3.5 Flash-Lite, and `$0.25` input / `$1.50` output for Gemini 3.1 Flash-Lite. Free-tier requests remain free; estimates are informational and only calculated when actual usage metadata is returned.
+OPEN_PLUTO_NOTE and OPEN_KABIR_PACK open owned saved content. START_QUIZ provides question-by-question unscored written practice, answer retention, progress and completion review. Existing resources have no validated answer keys, so no correctness score is invented. ASK_UZI_RULE shows curated guidance, source, applicability and uncertainty. Successful actions refresh the server-backed snapshot.
 
-The agent exposes five grounded tools: student progress, weak topics, saved artifacts, ranged study plans, and structured Action Card recommendations. Uzi, Kabir, and Lilic execute specialist handlers rather than acting as display labels. The chat endpoint streams SSE events for tools, specialist handoffs, text, Action Cards, errors, and final trace metadata.
+## AI reliability and observability
 
-Action Cards execute through `POST /api/actions`. Scheduling requires confirmation, validates ownership, persists idempotently, and refreshes the dashboard. Opening artifacts, loading quiz material, and retrieving Uzi references are deterministic and do not require model calls.
+Primary: gemini-3.5-flash-lite. Fallback: gemini-3.1-flash-lite. Account availability and quota may vary.
 
-Token controls include eight-message history, compact tool outputs, subject filtering, a six-step limit, 1,200 maximum output tokens, zero SDK retries, one fallback attempt, and a 20-second timeout. Provider tests use dependency-injected mocks; they cannot access the configured Gemini key.
+Each provider attempt has a 60-second timeout, six-step limit and 2048-token output budget. SDK retries are disabled. At most one fallback attempt is permitted before visible assistant text; missing configuration, quota exhaustion and explicit cancellation do not trigger fallback. Partial output is retained on interruption and already received cards remain available. Stop aborts the fetch and propagates cancellation to the orchestrator.
 
-## Status
+Traces expose model attempts, tool arguments and durations, specialist handoffs, actual usage when returned, finish/interruption reasons, fallback status and latency. Historical response traces remain accessible during the current in-memory conversation. Reload does not persist conversations or traces.
 
-Implemented: persistent academic foundation, dynamic Gemini tool-calling architecture, streamed chat/events, specialist handlers, confirmed Action Cards, provider timeout/fallback, persona isolation, developer traces, and deterministic offline evaluation fixtures.
+Paid-tier estimates use configured Standard rates and actual returned token counts; they are not invoices or measured free-tier charges. Missing usage stays unavailable.
 
-Live Gemini generation remains intentionally unverified to preserve quota. Authentication, deployment, vector storage, and final visual redesign remain out of scope.
+## Loom demonstration guide
+
+Choose Rohan, then demonstrate these prompts individually:
+
+1. “Where am I weak right now and what should I fix first?” — multi-tool analysis.
+2. “What notes or Kabir packs have I already made for Operating Systems?” — saved resource retrieval.
+3. “Consult Uzi about my university ATKT rules, Kabir about saved practice, and Lilic about saved memory-management explanations.” — dynamic specialist selection.
+4. “Plan my next three days for Operating Systems using actual dates and existing tasks.” — grounded planning.
+5. Ask for a revision Action Card, confirm a future-dated task, then refresh to inspect persistence.
+6. Open “Inspect this response trace” to inspect the trace associated with that response.
+
+Tool choices remain dynamic; these prompts are not fixed scripts.
+
+### Offline simulated fallback
+
+Run npm run dev. In browser developer tools Console on localhost:3000, execute:
+
+```javascript
+fetch('/api/bhai', {
+  method: 'POST',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({
+    studentId: 'rohan',
+    messages: [{role: 'user', content: 'Offline fallback demonstration'}],
+    simulatePrimaryFailure: true
+  })
+}).then(r => r.text()).then(console.log)
+```
+
+Show the SSE output in the recording: the response explicitly says SIMULATED, the primary attempt fails, the secondary succeeds, and fallbackTriggered is true. This uses the real orchestrator with a deterministic secondary provider fixture and consumes no Gemini generation tokens. Usage and cost remain unavailable rather than invented. The flag is honored only in development; production uses normal behavior. The console demonstration does not insert a message into chat history.
+
+## Verification
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+The current submission-readiness suite passes 55 tests, preserving all 53 checkpoint tests. Tests use isolated temporary databases and mocked providers; no live generation is required. Eight prompt-routing scenarios are covered by existing evaluation fixtures, but these are offline assertions rather than a live quality benchmark. No response cache is implemented.
+
+## Security and limitations
+
+API keys remain server-only and secret environment files, SQLite runtime files, dependencies and build output are ignored. Zod validation, ownership checks and confirmation-based mutations protect the scoped proof-of-concept workflow. The persona selector is not authentication; this is not a multi-user production security boundary.
+
+This is a seeded proof of concept with curated university material, not verified current official policy. Consult the relevant examination cell. There is no production Brainheaters integration, deployment, external database, authentication or automated grading of unverified answers. Browser automation could not connect in this environment; desktop/mobile visual and interaction verification remains a manual submission check. Live workflows were reported verified by the project owner; this preparation phase makes zero live Gemini generation requests.
+
