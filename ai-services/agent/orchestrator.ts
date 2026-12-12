@@ -16,7 +16,7 @@ function classifyProviderError(error: unknown) {
   return { code: "PROVIDER_ERROR", message: "Gemini could not complete the request. Please try again." };
 }
 
-export async function* runBhaiTurn(input: { studentId: string; activeStudent?: ActiveStudentContext; messages: ChatMessage[]; provider?: AgentProvider; simulatePrimaryFailure?: boolean }): AsyncIterable<OrchestratorEvent> {
+export async function* runBhaiTurn(input: { studentId: string; signal?: AbortSignal; activeStudent?: ActiveStudentContext; messages: ChatMessage[]; provider?: AgentProvider; simulatePrimaryFailure?: boolean }): AsyncIterable<OrchestratorEvent> {
   const env = getAiEnvironment();
   const provider = input.provider ?? new GeminiAgentProvider();
   const started = performance.now();
@@ -37,6 +37,9 @@ export async function* runBhaiTurn(input: { studentId: string; activeStudent?: A
     if (index === 1) trace.fallbackTriggered = true;
     trace.modelRequests++;
     const controller = new AbortController();
+    const cancel = () => controller.abort(new Error("Request cancelled"));
+    input.signal?.addEventListener("abort",cancel,{once:true});
+    if(input.signal?.aborted) cancel();
     const timer = setTimeout(() => controller.abort(new Error("Provider timeout")), env.LLM_TIMEOUT_MS);
     const starts = new Map<string, { at: number; args: unknown }>();
     const queue: ProviderEvent[] = [];
@@ -70,16 +73,17 @@ export async function* runBhaiTurn(input: { studentId: string; activeStudent?: A
     } catch (error) {
       for (const name of [...starts.keys()]) onToolEvent({ type: "tool-end", name, result: { error: "Tool interrupted before completion." } });
       while (queue.length) yield queue.shift()!;
-      const failure = classifyProviderError(error);
-      interruptionReason = controller.signal.aborted ? "TIMEOUT" : failure.code;
+      const failure = input.signal?.aborted ? {code:"CANCELLED",message:"Generation stopped."} : classifyProviderError(error);
+      interruptionReason = input.signal?.aborted ? "CANCELLED" : controller.signal.aborted ? "TIMEOUT" : failure.code;
       trace.providerAttempts.push({ model, success: false, errorCode: failure.code });
-      const mayFallback = !emittedText && index === 0 && failure.code !== "MISSING_CONFIG" && failure.code !== "QUOTA_EXCEEDED";
+      const mayFallback = !input.signal?.aborted && !emittedText && index === 0 && failure.code !== "MISSING_CONFIG" && failure.code !== "QUOTA_EXCEEDED";
       if (!mayFallback) {
         yield { type: "error", code: failure.code, message: emittedText ? "The Gemini response was interrupted. Please retry the request." : failure.message };
         break;
       }
     } finally {
       clearTimeout(timer);
+      input.signal?.removeEventListener("abort",cancel);
     }
   }
   trace.totalLatencyMs = Math.round(performance.now() - started);

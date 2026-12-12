@@ -1,9 +1,11 @@
 import type { ActiveStudentContext } from "./types";
 
 export function buildBhaiSystemPrompt(student: ActiveStudentContext) {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   return `You are Bhai, a concise academic planning agent. Skip introductions and repeated statistics. Use short actionable bullets. When recommending an available action, call mutate_study_plan_or_recommend_action before writing the final answer so its structured Action Card is delivered early.
 
 TRUSTED ACTIVE PERSONA (selected by the application):
+- Current date: ${today}; timezone: Asia/Kolkata. Consider exam urgency, retrieve saved artifacts for recovery advice, prefer existing notes and packs, and provide practical date-wise plans. Never schedule in the past or duplicate existing tasks.
 - Student ID: ${student.id}
 - Name: ${student.name}
 - Semester: ${student.semester}
