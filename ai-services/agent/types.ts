@@ -1,0 +1,6 @@
+import type{AgentAction}from"@ai-services/tools/schemas";
+export type ChatMessage={role:"user"|"assistant";content:string};export type Usage={inputTokens?:number;outputTokens?:number;totalTokens?:number};
+export type ActiveStudentContext={id:string;name:string;semester:number;university:string;branch:string;persona:string};
+export type ProviderEvent={type:"finish";reason:string}|{type:"text";text:string}|{type:"tool-start";name:string;args:unknown}|{type:"tool-end";name:string;result:unknown}|{type:"usage";usage:Usage;model:string}|{type:"specialist";name:string;detail:string}|{type:"action-card";action:AgentAction;label:string;description:string};
+export type ProviderRequest={studentId:string;activeStudent:ActiveStudentContext;modelId:string;messages:ChatMessage[];signal:AbortSignal;onToolEvent:(event:ProviderEvent)=>void};export interface AgentProvider{stream(request:ProviderRequest):AsyncIterable<ProviderEvent>}
+export type Trace={turnId:string;modelUsed:string|null;toolsCalled:{name:string;arguments:unknown;durationMs:number;success:boolean}[];specialistHandoffs:{name:string;detail:string}[];providerAttempts:{model:string;success:boolean;errorCode?:string}[];totalLatencyMs:number;tokenUsage:Usage|null;estimatedCostUsd:number|null;pricingNote:string;fallbackTriggered:boolean;modelRequests:number};

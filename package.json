@@ -2,25 +2,17 @@
   "name": "bhai-study-orchestrator",
   "version": "0.1.0",
   "private": true,
+  "workspaces": ["frontend"],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "dev": "npm run dev --workspace @bhai/frontend",
+    "build": "npm run build --workspace @bhai/frontend",
+    "start": "npm run start --workspace @bhai/frontend",
+    "lint": "eslint --config frontend/eslint.config.mjs frontend backend ai-services tests",
+    "typecheck": "npm run typecheck --workspace @bhai/frontend",
+    "test": "npm run test --workspace @bhai/frontend",
+    "test:watch": "npm run test:watch --workspace @bhai/frontend",
+    "db:init": "npm run db:init --workspace @bhai/frontend",
+    "db:seed": "npm run db:seed --workspace @bhai/frontend",
+    "db:generate": "npm run db:generate --workspace @bhai/frontend"
   }
 }

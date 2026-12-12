@@ -1,0 +1,3 @@
+import { getAgentArtifacts } from "@ai-services/tools/get-agent-artifacts";
+import type { ToolContext } from "@ai-services/tools/context";
+export async function handleLilic(input:{studentId:string;subject?:string;topic:string},ctx:ToolContext){const artifacts=await getAgentArtifacts({studentId:input.studentId,subject:input.subject},ctx);const words=input.topic.toLowerCase().split(/\s+/);const relevant=artifacts.artifacts.filter(a=>["LILIC_DOUBT","PLUTO_NOTE"].includes(a.type)&&words.some(w=>w.length>4&&`${a.title} ${a.summary}`.toLowerCase().includes(w)));return {specialist:"Lilic" as const,executed:true,reusedArtifacts:relevant,needsScopedExplanation:relevant.length===0};}

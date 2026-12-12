@@ -1,0 +1,3 @@
+import { getAgentArtifacts } from "@ai-services/tools/get-agent-artifacts";
+import type { ToolContext } from "@ai-services/tools/context";
+export async function handleKabir(input:{studentId:string;subject?:string;module?:string},ctx:ToolContext){const artifacts=await getAgentArtifacts({studentId:input.studentId,subject:input.subject},ctx);const reusable=artifacts.artifacts.filter(a=>a.type.startsWith("KABIR_")&&(input.module?`${a.title} ${a.summary}`.toLowerCase().includes(input.module.toLowerCase()):true));return {specialist:"Kabir" as const,executed:true,reusedArtifacts:reusable,generationRequired:reusable.length===0,notice:reusable.length?"Reused saved Kabir material.":"New questions would be model-generated practice, not authentic PYQs."};}
